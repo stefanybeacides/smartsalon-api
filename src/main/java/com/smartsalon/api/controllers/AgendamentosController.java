@@ -3,6 +3,8 @@ package com.smartsalon.api.controllers;
 import com.smartsalon.api.dtos.AgendamentoDTO;
 import com.smartsalon.api.entities.Agendamento;
 import com.smartsalon.api.services.AgendamentoService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,25 +16,24 @@ import java.util.stream.Collectors;
 @RestController
 @RequestMapping("/api/agendamentos")
 @RequiredArgsConstructor
+@Tag(name = "Agendamentos", description = "Criação, listagem e cancelamento de agendamentos")
 public class AgendamentosController {
 
     private final AgendamentoService agendamentoService;
 
     @PostMapping
-    public ResponseEntity<?> criar(@RequestBody AgendamentoDTO dto) {
+    @Operation(summary = "Criar agendamento", description = "Requer data futura. Cliente e serviço devem existir. Não permite conflito de horário.")
+    public ResponseEntity<AgendamentoDTO> criar(@RequestBody AgendamentoDTO dto) {
         Agendamento agendamento = agendamentoService.criarAgendamento(
                 dto.getClienteId(),
                 dto.getServicoId(),
                 dto.getDataHora()
         );
-        if (agendamento == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("Não foi possível criar o agendamento. Verifique se a data é futura, cliente e serviço existem e não há conflito de horário.");
-        }
         return ResponseEntity.status(HttpStatus.CREATED).body(toDTO(agendamento));
     }
 
     @GetMapping
+    @Operation(summary = "Listar todos os agendamentos")
     public ResponseEntity<List<AgendamentoDTO>> listarTodos() {
         List<AgendamentoDTO> agendamentos = agendamentoService.listarTodos()
                 .stream()
@@ -42,20 +43,16 @@ public class AgendamentosController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Buscar agendamento por ID")
     public ResponseEntity<AgendamentoDTO> buscarPorId(@PathVariable Long id) {
         Agendamento agendamento = agendamentoService.buscarPorId(id);
-        if (agendamento == null) {
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(toDTO(agendamento));
     }
 
     @PatchMapping("/{id}/cancelar")
-    public ResponseEntity<?> cancelar(@PathVariable Long id) {
+    @Operation(summary = "Cancelar agendamento")
+    public ResponseEntity<AgendamentoDTO> cancelar(@PathVariable Long id) {
         Agendamento agendamento = agendamentoService.cancelarAgendamento(id);
-        if (agendamento == null) {
-            return ResponseEntity.notFound().build();
-        }
         return ResponseEntity.ok(toDTO(agendamento));
     }
 

@@ -1,6 +1,7 @@
 package com.smartsalon.api.services;
 
 import com.smartsalon.api.entities.Servico;
+import com.smartsalon.api.exceptions.RecursoNaoEncontradoException;
 import com.smartsalon.api.repositories.ServicoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,8 @@ public class ServicoService {
     }
 
     public Servico buscarPorId(Long id) {
-        return servicoRepository.findById(id).orElse(null);
+        return servicoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Serviço", id));
     }
 
     public List<Servico> listarTodos() {
@@ -27,19 +29,16 @@ public class ServicoService {
 
     public Servico atualizar(Long id, Servico servicoAtualizado) {
         Servico servico = buscarPorId(id);
-
-        if (servico == null) {
-            return null;
-        }
-
         servico.setNomeServico(servicoAtualizado.getNomeServico());
         servico.setValor(servicoAtualizado.getValor());
         servico.setDuracao(servicoAtualizado.getDuracao());
-
         return servicoRepository.save(servico);
     }
 
     public void deletar(Long id) {
+        if (!servicoRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Serviço", id);
+        }
         servicoRepository.deleteById(id);
     }
 }

@@ -4,6 +4,8 @@ import com.smartsalon.api.entities.Agendamento;
 import com.smartsalon.api.entities.Clientes;
 import com.smartsalon.api.entities.Servico;
 import com.smartsalon.api.entities.enums.StatusAgendamento;
+import com.smartsalon.api.exceptions.AgendamentoInvalidoException;
+import com.smartsalon.api.exceptions.RecursoNaoEncontradoException;
 import com.smartsalon.api.repositories.AgendamentoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -20,26 +22,18 @@ public class AgendamentoService {
     private final ServicoService servicoService;
 
     public Agendamento criarAgendamento(Long clienteId, Long servicoId, LocalDateTime dataHora) {
-
-        if (dataHora.isBefore(LocalDateTime.now())) {
-            return null;
+        if (dataHora == null || dataHora.isBefore(LocalDateTime.now())) {
+            throw new AgendamentoInvalidoException("A data do agendamento deve ser futura.");
         }
 
         Clientes cliente = clientesService.buscarPorId(clienteId);
         Servico servico = servicoService.buscarPorId(servicoId);
 
-        if (cliente == null || servico == null) {
-            return null;
-        }
-
         LocalDateTime inicio = dataHora;
         LocalDateTime fim = dataHora.plusMinutes(servico.getDuracao());
-
-        boolean existeConflito =
-                agendamentoRepository.existsByDataHoraBetween(inicio, fim);
-
+        boolean existeConflito = agendamentoRepository.existsByDataHoraBetween(inicio, fim);
         if (existeConflito) {
-            return null;
+            throw new AgendamentoInvalidoException("Já existe um agendamento neste horário. Escolha outro horário.");
         }
 
         Agendamento agendamento = new Agendamento();
@@ -56,16 +50,12 @@ public class AgendamentoService {
     }
 
     public Agendamento buscarPorId(Long id) {
-        return agendamentoRepository.findById(id).orElse(null);
+        return agendamentoRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Agendamento", id));
     }
 
     public Agendamento cancelarAgendamento(Long id) {
         Agendamento agendamento = buscarPorId(id);
-
-        if (agendamento == null) {
-            return null;
-        }
-
         agendamento.setStatus(StatusAgendamento.CANCELADO);
         return agendamentoRepository.save(agendamento);
     }

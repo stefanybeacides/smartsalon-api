@@ -3,6 +3,8 @@ package com.smartsalon.api.services;
 import com.smartsalon.api.dtos.AuthResponse;
 import com.smartsalon.api.dtos.RegistroClienteRequest;
 import com.smartsalon.api.entities.Clientes;
+import com.smartsalon.api.exceptions.CredenciaisInvalidasException;
+import com.smartsalon.api.exceptions.EmailJaCadastradoException;
 import com.smartsalon.api.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,7 +30,7 @@ public class AuthService {
 
     public AuthResponse registrarCliente(RegistroClienteRequest request) {
         if (clientesService.buscarPorEmail(request.getEmail()) != null) {
-            return null;
+            throw new EmailJaCadastradoException(request.getEmail());
         }
         Clientes cliente = new Clientes();
         cliente.setNome(request.getNome());
@@ -50,10 +52,10 @@ public class AuthService {
     public AuthResponse loginCliente(String email, String senha) {
         Clientes cliente = clientesService.buscarPorEmail(email);
         if (cliente == null || cliente.getSenha() == null) {
-            return null;
+            throw new CredenciaisInvalidasException("Email ou senha inválidos.");
         }
         if (!passwordEncoder.matches(senha, cliente.getSenha())) {
-            return null;
+            throw new CredenciaisInvalidasException("Email ou senha inválidos.");
         }
         String token = jwtService.gerarToken(cliente.getEmail(), ROLE_CLIENTE);
         return AuthResponse.builder()
@@ -68,7 +70,7 @@ public class AuthService {
 
     public AuthResponse loginAdmin(String email, String senha) {
         if (!adminEmail.equalsIgnoreCase(email) || !adminPassword.equals(senha)) {
-            return null;
+            throw new CredenciaisInvalidasException("Credenciais de administrador inválidas.");
         }
         String token = jwtService.gerarToken(adminEmail, ROLE_ADMIN);
         return AuthResponse.builder()

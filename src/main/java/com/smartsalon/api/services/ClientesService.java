@@ -1,6 +1,7 @@
 package com.smartsalon.api.services;
 
 import com.smartsalon.api.entities.Clientes;
+import com.smartsalon.api.exceptions.RecursoNaoEncontradoException;
 import com.smartsalon.api.repositories.ClientesRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -18,7 +19,8 @@ public class ClientesService {
     }
 
     public Clientes buscarPorId(Long id) {
-        return clientesRepository.findById(id).orElse(null);
+        return clientesRepository.findById(id)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cliente", id));
     }
 
     public Clientes buscarPorEmail(String email) {
@@ -31,19 +33,16 @@ public class ClientesService {
 
     public Clientes atualizar(Long id, Clientes clienteAtualizado) {
         Clientes cliente = buscarPorId(id);
-
-        if (cliente == null) {
-            return null;
-        }
-
         cliente.setNome(clienteAtualizado.getNome());
         cliente.setEmail(clienteAtualizado.getEmail());
         cliente.setTelefone(clienteAtualizado.getTelefone());
-
         return clientesRepository.save(cliente);
     }
 
     public void deletar(Long id) {
+        if (!clientesRepository.existsById(id)) {
+            throw new RecursoNaoEncontradoException("Cliente", id);
+        }
         clientesRepository.deleteById(id);
     }
 }
